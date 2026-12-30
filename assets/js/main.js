@@ -115,6 +115,8 @@ function action(text, fn) {
   return b;
 }
 
+// シェアする文章の最後に入れる、サイトのURL
+const SITE_URL = 'https://zawazawagit.github.io/hitsuji-2027/';
 function card(box, art, title, caption) {
   const wrap = document.createElement('div');
   wrap.className = 'card-box';
@@ -128,7 +130,7 @@ function card(box, art, title, caption) {
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   wrap.append(canvas, action('画像を保存', save), action('シェア', async () => {
-    const text = title + '｜' + caption + ' #未年エトセトラ';
+    const text = title + '｜' + caption + ' #未年エトセトラ ' + SITE_URL;
     try {
       const blob = await new Promise(resolve => canvas.toBlob(resolve));
       const file = new File([blob], 'hitsuji.png', { type: 'image/png' });
