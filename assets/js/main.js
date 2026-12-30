@@ -40,59 +40,10 @@ function stipple(c, w, h, color, count, seed) {
   }
 }
 
-// 図鑑・診断用：気分で形が変わる黒い羊を描く
-function drawFlockSheep(c, type, cx, cy, s) {
-  function oval(x, y, w, h, color = INK, angle = 0) {
-    c.fillStyle = color;
-    c.beginPath();
-    c.ellipse(cx + x * s, cy + y * s, w * s, h * s, angle, 0, Math.PI * 2);
-    c.fill();
-  }
-  const [w, h] = [[228, 63], [157, 98], [166, 85], [105, 110], [187, 73]][type];
-  // 脚
-  for (const x of [-w * .45, w * .45]) {
-    c.fillStyle = INK;
-    c.beginPath();
-    c.roundRect(cx + (x - 26) * s, cy + (h * .4) * s, 52 * s, (h * .6 + 125) * s, 18 * s);
-    c.fill();
-  }
-  // 毛
-  oval(0, 0, w, h);
-  for (let i = 0; i < 22; i++) {
-    const a = i * Math.PI / 11;
-    const wave = type === 4 ? 29 * Math.sin(4 * a) : 0;
-    const r = type === 2 && i === 12 ? 116 : 65;
-    oval(w * Math.cos(a), h * Math.sin(a) + wave, r, r);
-  }
-  // 耳
-  oval(-w - 40, -h * .35, 58, 22, INK, -.3);
-  // 白いチョークの線
-  c.strokeStyle = WHITE;
-  c.lineCap = 'round';
-  c.lineWidth = 3.2 * s;
-  if (type === 1) {
-    for (let i = 0; i < 9; i++) {
-      c.beginPath();
-      c.ellipse(cx, cy, (w - 10) * s * (.5 + i * .06), (h - 4) * s * (.45 + i * .07), i * .7, 0, Math.PI * 2);
-      c.stroke();
-    }
-  } else {
-    const curls = [[-.45, -.25], [.1, -.45], [.5, .05], [-.1, .35]];
-    for (const [px, py] of curls) {
-      c.beginPath();
-      c.arc(cx + w * px * s, cy + h * py * s, 34 * s, Math.PI * .9, Math.PI * 2.1);
-      c.stroke();
-    }
-    c.beginPath();
-    c.arc(cx + w * .15 * s, cy - h * .1 * s, 20 * s, 0, Math.PI * 1.6);
-    c.stroke();
-  }
-}
-
 /*
   カードを描く（1080×1080）
   art：window.HITSUJI_ART のキー（plain / otoko / onna）を渡すとイラスト素材を、
-       数字を渡すと 5匹のひつじ のどれかを描く
+       数字を渡すと 5匹のひつじ の場面（window.HITSUJI_SCENES）を描く
 */
 function portrait(art, title, caption) {
   const canvas = document.createElement('canvas');
@@ -103,49 +54,56 @@ function portrait(art, title, caption) {
   const c = canvas.getContext('2d');
 
   function render(img) {
+    const scene = typeof art === 'number';
     c.fillStyle = PAPER;
     c.fillRect(0, 0, 1080, 1080);
-    stipple(c, 1080, 1080, 'rgba(0,0,0,.22)', 900, 11);
-
-    c.fillStyle = INK;
-    c.font = '40px ' + DISPLAY;
-    c.textBaseline = 'top';
-    c.textAlign = 'left';
-    c.fillText('未年エトセトラ。', 64, 60);
-    c.textAlign = 'right';
-    c.fillText('2027', 1016, 60);
-
-    if (typeof art === 'number') {
-      drawFlockSheep(c, art, 560, 420, 1.45);
-    } else if (img) {
-      const hgt = 560, wid = hgt * img.width / img.height;
-      c.drawImage(img, 540 - wid / 2, 150, wid, hgt);
+    if (scene) {
+      if (img) c.drawImage(img, 0, 0, 1080, 790);
+      // 下の紙色の帯
+      c.fillStyle = PAPER;
+      c.fillRect(0, 790, 1080, 290);
+      c.fillStyle = INK;
+      c.fillRect(0, 786, 1080, 8);
+    } else {
+      stipple(c, 1080, 1080, 'rgba(0,0,0,.22)', 900, 11);
+      c.fillStyle = INK;
+      c.font = '40px ' + DISPLAY;
+      c.textBaseline = 'top';
+      c.textAlign = 'left';
+      c.fillText('未年エトセトラ。', 64, 60);
+      c.textAlign = 'right';
+      c.fillText('2027', 1016, 60);
+      if (img) {
+        const hgt = 560, wid = hgt * img.width / img.height;
+        c.drawImage(img, 540 - wid / 2, 150, wid, hgt);
+      }
+      // 下のピンク帯
+      c.fillStyle = PINK;
+      c.fillRect(0, 780, 1080, 300);
     }
-
-    // 下のピンク帯
-    c.fillStyle = PINK;
-    c.fillRect(0, 780, 1080, 300);
     c.fillStyle = INK;
     c.textAlign = 'center';
     c.textBaseline = 'alphabetic';
-    c.font = (title.length > 6 ? 84 : 120) + 'px ' + DISPLAY;
+    c.font = (title.length > 6 ? 88 : 120) + 'px ' + DISPLAY;
     c.fillText(title, 540, 925, 980);
     c.font = '900 40px "Zen Kaku Gothic New", sans-serif';
     c.fillText(caption, 540, 1010, 980);
+    if (scene) {
+      c.font = '26px ' + DISPLAY;
+      c.textAlign = 'left';
+      c.fillText('未年エトセトラ。', 48, 1050);
+      c.textAlign = 'right';
+      c.fillText('2027', 1032, 1050);
+    }
   }
 
-  if (typeof art === 'number') {
-    render();
-    document.fonts && document.fonts.ready.then(() => render());
-  } else {
-    const img = new Image();
-    img.onload = () => {
-      render(img);
-      document.fonts && document.fonts.ready.then(() => render(img));
-    };
-    img.src = window.HITSUJI_ART[art];
-    render();
-  }
+  const img = new Image();
+  img.onload = () => {
+    render(img);
+    document.fonts && document.fonts.ready.then(() => render(img));
+  };
+  img.src = typeof art === 'number' ? window.HITSUJI_SCENES[art] : window.HITSUJI_ART[art];
+  render();
   return canvas;
 }
 
@@ -206,7 +164,7 @@ function collect() {
   let n = 1;
   // 大きな羊のまわりに、重なりすぎないように置く場所
   const spots = [[2, 6], [84, 2], [0, 78], [88, 80], [44, -2], [62, 90], [-2, 42], [92, 40], [24, 92], [22, 0], [66, 0], [40, 94]];
-  $('#jump').onclick = () => {
+  const press = () => {
     const fx = window.HitsujiFX;
     if (n === 12) {
       if (fx) fx.clear();
@@ -215,15 +173,18 @@ function collect() {
       $('.count').classList.remove('done');
     } else {
       if (fx) fx.drop();
-      const lamb = $('#jump img').cloneNode();
-      const [x, y] = spots[n - 1];
-      lamb.style.left = x + '%';
-      lamb.style.top = y + '%';
-      $('.flock').append(lamb);
-      hop(lamb);
+      else {
+        const lamb = $('#jump img').cloneNode();
+        const [x, y] = spots[n - 1];
+        lamb.style.left = x + '%';
+        lamb.style.top = y + '%';
+        $('.flock').append(lamb);
+        hop(lamb);
+      }
       n++;
     }
-    hop($('#jump img'));
+    if (fx) fx.squash();
+    else hop($('#jump img'));
     $('.scene').classList.add('touched');
     $('.count').innerHTML = '羊をタップで集めよう！<span><b>' + n + '</b> / 12</span>';
     if (n === 12) {
@@ -236,6 +197,19 @@ function collect() {
       });
     }
   };
+  // マウスは押した瞬間に反応させる（離すのを待たない）。タッチとキーボードは click で受ける
+  const jump = $('#jump');
+  let byMouse = false;
+  jump.addEventListener('pointerdown', e => {
+    byMouse = e.pointerType === 'mouse' && e.button === 0;
+    if (byMouse) press();
+  });
+  jump.addEventListener('click', () => {
+    if (byMouse) { byMouse = false; return; }
+    press();
+  });
+  // 大きな羊の上に積もった小さい羊を押したときも、同じように数える（anim.js から呼ぶ）
+  window.hitsujiPress = press;
 }
 
 /* ---- 生まれ年チェック ---- */
@@ -288,7 +262,7 @@ function goodsLink(lead) {
   a.href = GOODS_URL;
   a.target = '_blank';
   a.rel = 'noopener';
-  a.className = 'more';
+  a.className = 'btn goods-btn';
   a.textContent = 'グッズを見る ↗';
   p.append(a);
   return p;
@@ -331,8 +305,8 @@ if ($('#jump')) {
   $('#draw').onclick = () => {
     const options = luck.filter(item => item !== previous);
     previous = options[Math.floor(Math.random() * options.length)];
-    hop($('#draw img'));
-    $('#luck').innerHTML = '<b>' + previous[0] + '</b>' + previous[1];
+    if (!window.HitsujiFX) hop($('#draw img'));
+    $('#luck').innerHTML = '<b>' + previous[0] + '</b><span class="luck-text">' + previous[1] + '</span>';
     $('#luck').append(goodsLink('お守りに、ひつじをどうぞ。'));
   };
 }

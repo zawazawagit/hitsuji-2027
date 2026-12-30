@@ -70,8 +70,81 @@
      2) 押すと降ってくる羊（Matter.js）
      ========================================================================== */
   const M = window.Matter;
-  const sheepSrc = document.querySelector('#jump img').getAttribute('src');
+  const jump = document.querySelector('#jump');
+  const bigImg = jump.querySelector('img');
   const items = [];
+
+  // 小さい羊は、軽い画像を1回だけ作って使い回す（元のイラストは線が細かく、1匹ずつ描くと重い）
+  let lambSrc = window.HITSUJI_ART.plain;
+  const lambArt = new Image();
+  lambArt.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = 240;
+    c.height = Math.round(240 * lambArt.height / lambArt.width);
+    c.getContext('2d').drawImage(lambArt, 0, 0, c.width, c.height);
+    lambSrc = c.toDataURL();
+  };
+  lambArt.src = lambSrc;
+
+  // 動きの途中でもずれないよう、変形前の位置を測る
+  function boxInHero(el) {
+    let x = 0, y = 0;
+    for (let n = el; n && n !== hero; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+  // マウスの位置が大きな羊の上かどうか（積もった小さい羊が重なっていても判定できる）
+  function overJump(e) {
+    const r = jump.getBoundingClientRect();
+    const nx = (e.clientX - r.left) / r.width - .5, ny = (e.clientY - r.top) / r.height - .5;
+    return nx * nx + ny * ny < .25;
+  }
+
+  /* ---- 大きな羊：押すとむぎゅっとつぶれる／マウスを乗せている間は、間をおいて動き続ける ---- */
+  gsap.set(bigImg, { transformOrigin: '50% 100%' });
+  const rest = { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 };
+  const moves = [
+    // ゆらゆら
+    t => t.to(bigImg, { rotation: -4, duration: .28, ease: 'sine.out' })
+      .to(bigImg, { rotation: 3.5, duration: .4, ease: 'sine.inOut' })
+      .to(bigImg, { rotation: -1.5, duration: .32, ease: 'sine.inOut' })
+      .to(bigImg, { rotation: 0, duration: .28, ease: 'sine.inOut' }),
+    // ぴょん
+    t => t.to(bigImg, { scaleX: 1.05, scaleY: .93, duration: .18, ease: 'power2.out' })
+      .to(bigImg, { y: '-7%', scaleX: .97, scaleY: 1.04, duration: .24, ease: 'power2.out' })
+      .to(bigImg, { y: 0, scaleX: 1, scaleY: 1, duration: .2, ease: 'power2.in' })
+      .to(bigImg, { scaleX: 1.04, scaleY: .95, duration: .09 })
+      .to(bigImg, { scaleX: 1, scaleY: 1, duration: .55, ease: 'elastic.out(1, .45)' }),
+    // すーっと深呼吸
+    t => t.to(bigImg, { scaleX: 1.025, scaleY: 1.045, duration: .55, ease: 'sine.inOut' })
+      .to(bigImg, { scaleX: 1, scaleY: 1, duration: .6, ease: 'sine.inOut' })
+  ];
+  let hovering = false, busy = null, wait = null, step = 0;
+  function idle() {
+    if (!hovering || busy) return;
+    busy = gsap.timeline({ onComplete: next });
+    moves[step++ % moves.length](busy);
+  }
+  function next() {
+    busy = null;
+    wait && wait.kill();
+    if (hovering) wait = gsap.delayedCall(.9, idle);
+  }
+  function setHover(on) {
+    if (on === hovering) return;
+    hovering = on;
+    if (on) { wait && wait.kill(); idle(); }
+  }
+  hero.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') setHover(overJump(e)); });
+  hero.addEventListener('pointerleave', () => setHover(false));
+  function squash() {
+    busy && busy.kill();
+    wait && wait.kill();
+    gsap.killTweensOf(bigImg);
+    busy = gsap.timeline({ onComplete: next })
+      .to(bigImg, Object.assign({}, rest, { scaleX: 1.07, scaleY: .88, duration: .07, ease: 'power2.out' }))
+      .to(bigImg, { scaleX: 1, scaleY: 1, duration: .65, ease: 'elastic.out(1.1, .4)' });
+  }
+  window.HitsujiFX = { drop() {}, clear() {}, celebrate() {}, squash };
 
   if (M) {
     hero.classList.add('physics');
@@ -85,17 +158,16 @@
     function buildStatic() {
       Composite.remove(engine.world, statics);
       const W = hero.clientWidth, H = hero.clientHeight, t = 400;
-      const hr = hero.getBoundingClientRect();
-      const r = document.querySelector('#jump img').getBoundingClientRect();
+      const r = boxInHero(jump);
       statics = [
         Bodies.rectangle(W / 2, H + t / 2, W * 3, t, { isStatic: true }),
         Bodies.rectangle(-t / 2, H / 2, t, H * 6, { isStatic: true }),
         Bodies.rectangle(W + t / 2, H / 2, t, H * 6, { isStatic: true }),
-        Bodies.circle(r.left - hr.left + r.width / 2, r.top - hr.top + r.height * .46, r.width * .43, { isStatic: true, restitution: .6 })
+        Bodies.circle(r.x + r.w / 2, r.y + r.h * .46, r.w * .43, { isStatic: true, restitution: .6 })
       ];
       // 見出しの上にも乗れるように
-      const h = hero.querySelector('h1').getBoundingClientRect();
-      if (h.width) statics.push(Bodies.rectangle(h.left - hr.left + h.width / 2, h.top - hr.top + h.height / 2, h.width, h.height, { isStatic: true, chamfer: { radius: 12 } }));
+      const h = boxInHero(hero.querySelector('h1'));
+      if (h.w) statics.push(Bodies.rectangle(h.x + h.w / 2, h.y + h.h / 2, h.w, h.h, { isStatic: true, chamfer: { radius: 12 } }));
       Composite.add(engine.world, statics);
     }
 
@@ -125,28 +197,43 @@
     }
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(hero);
 
-    let resizeTimer;
-    addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(buildStatic, 150); });
+    // 位置を測り直すのは、大きさが変わったときだけ（押すたびに測ると反応が遅れる）
+    new ResizeObserver(buildStatic).observe(hero);
+    new ResizeObserver(buildStatic).observe(jump);
+    buildStatic();
 
-    window.HitsujiFX = {
+    Object.assign(window.HitsujiFX, {
       drop() {
-        buildStatic();
         const W = hero.clientWidth;
         const size = Math.max(56, Math.min(110, W * .075));
         const el = document.createElement('img');
-        el.src = sheepSrc;
+        el.src = lambSrc;
         el.alt = '';
         el.className = 'drop-sheep';
         el.style.setProperty('--s', size + 'px');
         el.draggable = false;
         hero.append(el);
-        const body = Bodies.circle(rand(W * .08, W * .92), -size, size * .46, {
+        const body = Bodies.circle(rand(W * .1, W * .9), -size * .4, size * .46, {
           restitution: .5,
           friction: .3,
           density: .002,
           collisionFilter: { category: SHEEP }
         });
+        // 待たせないよう、画面のすぐ上から勢いをつけて落とす
+        Body.setVelocity(body, { x: rand(-2, 2), y: 9 });
         Body.setAngularVelocity(body, rand(-.2, .2));
+        // 小さい羊を軽く押したとき：大きな羊の上なら1匹追加、それ以外はぴょんと跳ねる
+        let from = null;
+        el.addEventListener('pointerdown', e => { from = [e.clientX, e.clientY]; });
+        el.addEventListener('pointerup', e => {
+          if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) return;
+          from = null;
+          // 下にリンクやボタンが隠れていたら、そちらを押したことにする
+          const under = document.elementsFromPoint(e.clientX, e.clientY).map(n => n.closest('.hero a')).find(Boolean);
+          if (under) under.click();
+          else if (overJump(e)) window.hitsujiPress();
+          else Body.setVelocity(body, { x: rand(-3, 3), y: -11 });
+        });
         Composite.add(engine.world, body);
         items.push({ el, body, size });
         start();
@@ -182,7 +269,7 @@
             });
         }
       }
-    };
+    });
   }
 
   /* ==========================================================================
@@ -239,7 +326,7 @@
   intro.eventCallback('onComplete', () => { mm.add('(min-width: 901px)', heroScroll); ScrollTrigger.refresh(); });
   function heroScroll() {
     const scene = document.querySelector('.scene');
-    const big = document.querySelector('#jump img');
+    const big = jump; // 中の画像は動いているので、動かない枠のほうで測る
     const logo = document.querySelector('.site-head .brand img');
     const headH = document.querySelector('.site-head').offsetHeight;
     // 羊の中心からロゴの中心までの距離と、縮める割合（ページは上に流れていくので、その分を足す）
@@ -333,25 +420,75 @@
     }
   }
 
-  /* ---- 押したあとの反応（結果やカードが出たとき） ---- */
-  const pop = (target, vars) => gsap.from(target, Object.assign({ duration: .6, ease: 'back.out(2)' }, vars));
+  /* ---- 答えの出方：上から順に、紙をすっと引き出すように見せる ---- */
+  let refreshing = null;
+  const refreshSoon = () => {
+    refreshing && refreshing.kill();
+    refreshing = gsap.delayedCall(1.2, () => ScrollTrigger.refresh());
+  };
+  // 文字やボタン：少し下から、順番に
+  const rise = (nodes, delay = 0) => nodes.length && gsap.from(nodes, {
+    y: 14, autoAlpha: 0, duration: .45, delay, stagger: .06, ease: 'power2.out', clearProps: 'transform,opacity,visibility'
+  });
+  // カード：上から下へ引き出す
+  const pull = (canvas, delay = 0) => gsap.fromTo(canvas,
+    { clipPath: 'inset(0% 0% 100% 0%)', y: -18 },
+    { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: .75, delay, ease: 'power3.inOut', clearProps: 'clipPath,transform' });
 
+  // 診断
+  const panel = document.querySelector('#questions');
+  let panelH = panel.offsetHeight;
+  new ResizeObserver(() => { if (!gsap.isTweening(panel)) panelH = panel.offsetHeight; }).observe(panel);
   new MutationObserver(() => {
-    const b = document.querySelector('#luck b');
-    if (b) pop(b, { scale: 0, rotation: -25, duration: .9, ease: 'elastic.out(1, .4)' });
-  }).observe(document.querySelector('#luck'), { childList: true });
+    const canvas = panel.querySelector('canvas');
+    gsap.killTweensOf(panel);
+    gsap.set(panel, { clearProps: 'height,overflow' });
+    const to = panel.offsetHeight;
+    // 枠の高さがいきなり変わらないように、なめらかにつなぐ
+    gsap.fromTo(panel, { height: panelH, overflow: 'hidden' }, {
+      height: to, duration: canvas ? .6 : .35, ease: 'power2.inOut', clearProps: 'height,overflow',
+      onComplete: () => { panelH = to; refreshSoon(); }
+    });
+    if (canvas) {
+      const box = canvas.parentElement;
+      rise([...panel.children].filter(n => n.matches('h3, h3 + p')));
+      pull(canvas, .2);
+      rise([...box.querySelectorAll('.btn'), ...panel.querySelectorAll(':scope > .goods, :scope > .btn')], .75);
+    } else rise([...panel.children]);
+    // 枠の上がヘッダーに隠れていたら、見える位置まで戻す
+    const top = panel.getBoundingClientRect().top, head = document.querySelector('.site-head').offsetHeight;
+    if (top < head) scrollTo({ top: scrollY + top - head - 20, behavior: 'smooth' });
+  }).observe(panel, { childList: true });
 
-  const watchCards = box => new MutationObserver(list => {
-    list.forEach(m => m.addedNodes.forEach(n => {
-      if (n.nodeType !== 1) return;
-      const canvas = n.matches?.('.card-box') ? n.querySelector('canvas') : null;
-      if (canvas) pop(canvas, { rotationY: 90, transformPerspective: 900, opacity: 0, duration: .7 });
-      if (n.classList?.contains('choice')) pop(n, { x: 40, opacity: 0, delay: [...box.querySelectorAll('.choice')].indexOf(n) * .07, ease: 'power3.out' });
-      if (n.matches?.('#answer > h3, #questions > h3')) pop(n, { y: 20, opacity: 0 });
-    }));
-  });
-  ['#answer', '#questions'].forEach(sel => {
-    const box = document.querySelector(sel);
-    watchCards(box).observe(box, { childList: true, subtree: true });
-  });
+  // 生まれ年チェック（年男・年女の切り替えでは、カードだけを出し直す）
+  const answer = document.querySelector('#answer');
+  new MutationObserver(list => {
+    const canvas = answer.querySelector('canvas');
+    if (list.some(m => m.target === answer)) {
+      rise([...answer.children].filter(n => !n.contains(canvas)));
+      refreshSoon();
+    }
+    if (canvas) {
+      pull(canvas, .15);
+      rise([...canvas.parentElement.querySelectorAll('.btn')], .7);
+    }
+  }).observe(answer, { childList: true, subtree: true });
+
+  // おみくじ：羊がぶるっと震えて、文字がはんこのように1つずつ押される
+  const luck = document.querySelector('#luck'), drawImg = document.querySelector('#draw img');
+  gsap.set(drawImg, { transformOrigin: '50% 100%' });
+  new MutationObserver(() => {
+    const b = luck.querySelector('b');
+    if (!b || b.firstElementChild) return;
+    b.innerHTML = [...b.textContent].map(ch => '<span class="char">' + ch + '</span>').join('');
+    gsap.killTweensOf(drawImg);
+    gsap.timeline()
+      .set(drawImg, { rotation: 0, scaleX: 1, scaleY: 1 })
+      .to(drawImg, { keyframes: { rotation: [0, -5, 5, -4, 3, 0] }, duration: .45, ease: 'none' })
+      .to(drawImg, { scaleX: 1.05, scaleY: .93, duration: .08 })
+      .to(drawImg, { scaleX: 1, scaleY: 1, duration: .6, ease: 'elastic.out(1, .45)' });
+    gsap.from(b.children, { scale: 1.7, autoAlpha: 0, duration: .28, delay: .4, stagger: .16, ease: 'power3.in' });
+    rise([...luck.children].slice(1), .9);
+    refreshSoon();
+  }).observe(luck, { childList: true });
 })();
