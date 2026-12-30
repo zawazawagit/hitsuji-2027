@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>12年に一度、主役になる。｜未年エトセトラ。 HITSUJI 2027</title>
+  <meta name="description" content="2027年は、ひつじ年。未年生まれも、そうでない人も、ちょっと群れから、はみ出してみる？">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="未年エトセトラ。 HITSUJI 2027">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:title" content="12年に一度、主役になる。｜未年エトセトラ。 HITSUJI 2027">
+  <meta property="og:description" content="2027年は、ひつじ年。未年生まれも、そうでない人も、ちょっと群れから、はみ出してみる？">
+  <meta property="og:url" content="https://zawazawagit.github.io/hitsuji-2027/">
+  <meta property="og:image" content="https://zawazawagit.github.io/hitsuji-2027/assets/images/ogp.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="黒い羊のイラストと「12年に一度、主役になる。」の文字">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/vendor/gsap.min.js" defer></script>
+  <script src="assets/js/vendor/ScrollTrigger.min.js" defer></script>
+  <script src="assets/js/vendor/matter.min.js" defer></script>
+  <script src="assets/js/art.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/anim.js" defer></script>
+</head>
+<body id="top" class="page-home">
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="site-head">
+  <a href="index.html" class="brand"><img src="assets/images/hitsuji.svg" alt="">未年エトセトラ。</a>
+  <button class="menu" aria-controls="nav" aria-expanded="false">メニュー ☰</button>
+  <nav id="nav"><a href="index.html#read">未年のはなし</a><a href="index.html#year">生まれ年チェック</a><a href="index.html#lot">ひつじみくじ</a><a class="btn" href="index.html#quiz">ひつじ診断　↗</a></nav>
+</header>
+<main id="main">
+<section class="hero">
+  <div class="hero-copy">
+    <small>HITSUJI 2027</small>
+    <h1><span class="tcy">12</span>年に一度、<br><span>主役</span>になる。</h1>
+  </div>
+  <div class="scene">
+    <button id="jump" aria-label="羊を押して集める"><img src="assets/images/hitsuji.svg" alt=""></button>
+    <p class="poke" aria-hidden="true">押してね</p>
+    <div class="flock" aria-hidden="true"></div>
+  </div>
+  <div class="hero-side">
+    <p>2027年は、ひつじ年。<br>未年生まれも、そうでない人も、<br>ちょっと群れから、はみ出してみる？</p>
+    <p class="count" aria-live="polite">羊をタップで集めよう！<span><b>1</b> / 12</span></p>
+    <a class="btn" href="#year">わたしは年男？ 年女？　↓</a>
+  </div>
+</section>
+
+<section id="read" class="read">
+  <div class="sec-head">
+    <small>HITSUJI ETC.</small>
+    <h2>未年エトセトラ。</h2>
+  </div>
+  <div class="stories">
+    <article><b>福</b><h3>年男・年女って、<br>何かいいことあるの？</h3>
+    <p>昔の年男は、家のお正月を取り仕切る大役。今も節分の豆まきで福を呼び込む出番があります。幸運を待つより、自分で福をまく年かも。</p></article>
+    <article><b>羊</b><h3>羊はどうして<br>縁起がいいの？</h3>
+    <p>寄り添って暮らす羊の群れは、家族の安泰や調和の象徴。「祥」「善」「美」の字にも、羊の姿が隠れています。見つけられた？</p></article>
+    <article><b>心</b><h3>未年生まれって、<br>どんな性格？</h3>
+    <p>干支占いでは、穏やかで気配り上手。でも、みんなの予定を聞いているうちに、自分の希望を忘れちゃう。そんな一面もあるかも。</p></article>
+  </div>
+  <a class="more" href="about.html">未年のはなしをもっと読む　↗</a>
+</section>
+
+<section class="year" id="year">
+  <div class="year-inner">
+    <div class="year-form"><small>BIRTH YEAR</small>
+      <h2>わたしは年男？<br>それとも年女？</h2>
+      <p>2027年の主役は、未年生まれのみなさん。<br>あなたの十二支も調べてみよう。</p>
+      <form><label for="birth">生まれ年（西暦）</label>
+        <div class="field"><select id="birth" required><option value="">選んでね</option></select>
+        <button class="btn">調べる　→</button></div>
+      </form>
+      <div id="answer" aria-live="polite"></div>
+    </div>
+    <div class="paper"><h3>2027年の未年生まれ早見表</h3>
+      <table><thead><tr><th>生まれ年</th><th>迎える年齢</th></tr></thead><tbody><tr><td>2027年</td><td>0歳</td></tr><tr><td>2015年</td><td>12歳</td></tr><tr><td>2003年</td><td>24歳</td></tr><tr><td>1991年</td><td>36歳</td></tr><tr><td>1979年</td><td>48歳</td></tr><tr class="kanreki"><td>1967年</td><td>60歳　還暦</td></tr><tr><td>1955年</td><td>72歳</td></tr><tr><td>1943年</td><td>84歳</td></tr><tr><td>1931年</td><td>96歳</td></tr><tr><td>1919年</td><td>108歳</td></tr></tbody></table>
+      <p class="fine">1月1日を年の区切りにしています。年齢は2027年の誕生日以降の満年齢です。</p>
+    </div>
+  </div>
+</section>
+
+<section class="quiz" id="quiz">
+  <div class="quiz-head"><small>HITSUJI QUIZ</small><h2>あなたは<br>何ひつじ？</h2>
+    <p>群れるのは好き。でも、ひとりにもなりたい。<br>今の気分を、3つの質問で羊の形に。</p>
+    <a class="more" href="collection.html">5匹のひつじ図鑑を見る　↗</a>
+  </div>
+  <div class="panel" id="questions" aria-live="polite"></div>
+</section>
+
+<section class="lot" id="lot">
+  <button id="draw" aria-label="黒い羊でおみくじを引く"><img src="assets/images/hitsuji.svg" alt=""></button>
+  <div class="lot-text"><small>OMIKUJI</small><h2>ひつじ<br>みくじ</h2>
+    <p>黒い羊をタップして、今年のお告げをどうぞ。</p>
+    <div id="luck" aria-live="polite"></div>
+  </div>
+</section>
+
+<section class="end"><small>HELLO 2027</small><h2>どんな一年にしよう？</h2>
+<p>2027年は、60年に一度の「丁未（ひのとひつじ）」。<br>1967年生まれの人は、生まれた年と同じ干支に戻る還暦です。</p>
+<h3>今年の合言葉は、<br>「群れから、ちょっとはみ出してみよう。」</h3>
+<p>いつもの帰り道を一本ずらす。気になっていたお店に入る。<br>そんな小さな冒険から、あなたの一年を始めてみては。</p></section>
+</main>
+<footer class="site-foot">
+  <a class="brand" href="index.html"><img src="assets/images/hitsuji.svg" alt="">未年エトセトラ。</a>
+  <nav aria-label="サイト内のページ">
+  <a href="about.html">未年の読みもの</a>
+  <a href="collection.html">ひつじ図鑑</a>
+  <a href="project.html">このサイトについて</a>
+  <a href="https://suzuri.jp/takitakizawazawa" target="_blank" rel="noopener">ひつじグッズ ↗</a>
+  <a href="#top">上へ ↑</a>
+  </nav>
+  <p class="copy-note">HITSUJI 2027</p>
+</footer>
+</body></html>
